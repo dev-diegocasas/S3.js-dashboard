@@ -9,6 +9,10 @@ export default function PopulationBubbleChart({ data }) {
       return;
     }
 
+    d3.select("body .tooltip").remove();
+
+    const tooltip = d3.select("body").append("div").attr("class", "tooltip");
+
     const width = 900;
     const height = 520;
 
@@ -40,8 +44,20 @@ export default function PopulationBubbleChart({ data }) {
       .attr("fill-opacity", 0.75)
       .attr("stroke", "#fff")
       .attr("stroke-width", 2)
-      .append("title")
-      .text((d) => `${d.data.name}\nGDP: ${d.data.gdp.toLocaleString()} B\nPoblación: ${d.data.population.toLocaleString()}\nRegión: ${d.data.region}`);
+      .style("cursor", "pointer")
+      .on("mouseover", function(event, d) {
+        d3.select(this).transition().duration(200).attr("fill-opacity", 1);
+        tooltip.style("visibility", "visible")
+          .html(`<strong>${d.data.name}</strong><br>GDP: $${d.data.gdp.toLocaleString()}B<br>Population: ${d.data.population.toLocaleString()}<br>Region: ${d.data.region}`);
+      })
+      .on("mousemove", function(event) {
+        tooltip.style("top", (event.pageY - 10) + "px")
+          .style("left", (event.pageX + 10) + "px");
+      })
+      .on("mouseout", function() {
+        d3.select(this).transition().duration(200).attr("fill-opacity", 0.75);
+        tooltip.style("visibility", "hidden");
+      });
 
     nodes
       .append("text")

@@ -9,6 +9,10 @@ export default function RegionDonutChart({ data, activeRegion }) {
       return;
     }
 
+    d3.select("body .tooltip").remove();
+
+    const tooltip = d3.select("body").append("div").attr("class", "tooltip");
+
     const width = 700;
     const height = 500;
     const radius = Math.min(width, height) / 2;
@@ -34,14 +38,19 @@ export default function RegionDonutChart({ data, activeRegion }) {
       .attr("stroke", (d) => (activeRegion !== "All" && d.data.region === activeRegion ? "#1f3a93" : "#fff"))
       .attr("stroke-width", (d) => (activeRegion !== "All" && d.data.region === activeRegion ? 3 : 2))
       .style("cursor", "pointer")
-      .on("mouseenter", function () {
-        d3.select(this).transition().duration(150).attr("transform", "scale(1.03)");
+      .on("mouseover", function(event, d) {
+        d3.select(this).transition().duration(200).attr("transform", "scale(1.05)");
+        tooltip.style("visibility", "visible")
+          .html(`<strong>${d.data.region}</strong><br>GDP: $${d.data.value.toLocaleString()}B`);
       })
-      .on("mouseleave", function () {
-        d3.select(this).transition().duration(150).attr("transform", "scale(1)");
+      .on("mousemove", function(event) {
+        tooltip.style("top", (event.pageY - 10) + "px")
+          .style("left", (event.pageX + 10) + "px");
       })
-      .append("title")
-      .text((d) => `${d.data.region}: ${d.data.value.toLocaleString()} B USD`);
+      .on("mouseout", function() {
+        d3.select(this).transition().duration(200).attr("transform", "scale(1)");
+        tooltip.style("visibility", "hidden");
+      });
 
     g.selectAll("text.label")
       .data(pieData)

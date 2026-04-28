@@ -9,6 +9,10 @@ export default function ForceNetworkChart({ data }) {
       return;
     }
 
+    d3.select("body .tooltip").remove();
+
+    const tooltip = d3.select("body").append("div").attr("class", "tooltip");
+
     const width = 700;
     const height = 500;
 
@@ -45,7 +49,21 @@ export default function ForceNetworkChart({ data }) {
       .join("line")
       .attr("stroke", "#999")
       .attr("stroke-opacity", 0.6)
-      .attr("stroke-width", (d) => Math.sqrt(d.value));
+      .attr("stroke-width", (d) => Math.sqrt(d.value))
+      .style("cursor", "pointer")
+      .on("mouseover", function(event, d) {
+        d3.select(this).transition().duration(200).attr("stroke-opacity", 1);
+        tooltip.style("visibility", "visible")
+          .html(`<strong>${d.source.id} → ${d.target.id}</strong><br>Value: ${d.value}`);
+      })
+      .on("mousemove", function(event) {
+        tooltip.style("top", (event.pageY - 10) + "px")
+          .style("left", (event.pageX + 10) + "px");
+      })
+      .on("mouseout", function() {
+        d3.select(this).transition().duration(200).attr("stroke-opacity", 0.6);
+        tooltip.style("visibility", "hidden");
+      });
 
     const color = d3.scaleOrdinal().domain([1, 2, 3]).range(["#1f77b4", "#ff7f0e", "#2ca02c"]);
 
@@ -57,7 +75,21 @@ export default function ForceNetworkChart({ data }) {
       .attr("r", 15)
       .attr("fill", (d) => color(d.group))
       .attr("stroke", "#fff")
-      .attr("stroke-width", 2);
+      .attr("stroke-width", 2)
+      .style("cursor", "pointer")
+      .on("mouseover", function(event, d) {
+        d3.select(this).transition().duration(200).attr("r", 20);
+        tooltip.style("visibility", "visible")
+          .html(`<strong>${d.id}</strong><br>Group: ${d.group}<br>Value: ${d.value || 'N/A'}`);
+      })
+      .on("mousemove", function(event) {
+        tooltip.style("top", (event.pageY - 10) + "px")
+          .style("left", (event.pageX + 10) + "px");
+      })
+      .on("mouseout", function() {
+        d3.select(this).transition().duration(200).attr("r", 15);
+        tooltip.style("visibility", "hidden");
+      });
 
     const label = g
       .append("g")

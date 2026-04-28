@@ -9,6 +9,10 @@ export default function TreemapChart({ data }) {
       return;
     }
 
+    d3.select("body .tooltip").remove();
+
+    const tooltip = d3.select("body").append("div").attr("class", "tooltip");
+
     const width = 700;
     const height = 500;
 
@@ -38,7 +42,25 @@ export default function TreemapChart({ data }) {
       .attr("height", (d) => d.y1 - d.y0)
       .attr("fill", (d) => color(d.parent.data.name))
       .attr("stroke", "#fff")
-      .attr("stroke-width", 2);
+      .attr("stroke-width", 2)
+      .attr("opacity", 0)
+      .style("cursor", "pointer")
+      .on("mouseover", function(event, d) {
+        d3.select(this).transition().duration(200).attr("opacity", 0.8);
+        tooltip.style("visibility", "visible")
+          .html(`<strong>${d.data.name}</strong><br>Value: $${(d.data.value / 1000).toFixed(0)}B<br>Parent: ${d.parent.data.name}`);
+      })
+      .on("mousemove", function(event) {
+        tooltip.style("top", (event.pageY - 10) + "px")
+          .style("left", (event.pageX + 10) + "px");
+      })
+      .on("mouseout", function() {
+        d3.select(this).transition().duration(200).attr("opacity", 1);
+        tooltip.style("visibility", "hidden");
+      })
+      .transition()
+      .duration(500)
+      .attr("opacity", 1);
 
     leaves
       .append("text")

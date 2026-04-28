@@ -9,6 +9,10 @@ export default function GDPTrendLineChart({ data }) {
       return;
     }
 
+    d3.select("body .tooltip").remove();
+
+    const tooltip = d3.select("body").append("div").attr("class", "tooltip");
+
     const width = 900;
     const height = 520;
     const margin = { top: 40, right: 140, bottom: 50, left: 60 };
@@ -70,8 +74,20 @@ export default function GDPTrendLineChart({ data }) {
       .attr("cy", (d) => yScale(d.value))
       .attr("r", 4)
       .attr("fill", (d) => color(d.region))
-      .append("title")
-      .text((d) => `${d.region} (${d.year}): ${d.value.toLocaleString()} B USD`);
+      .style("cursor", "pointer")
+      .on("mouseover", function(event, d) {
+        d3.select(this).transition().duration(200).attr("r", 6);
+        tooltip.style("visibility", "visible")
+          .html(`<strong>${d.region} (${d.year})</strong><br>GDP: $${d.value.toLocaleString()}B`);
+      })
+      .on("mousemove", function(event) {
+        tooltip.style("top", (event.pageY - 10) + "px")
+          .style("left", (event.pageX + 10) + "px");
+      })
+      .on("mouseout", function() {
+        d3.select(this).transition().duration(200).attr("r", 4);
+        tooltip.style("visibility", "hidden");
+      });
 
     const legend = svg.append("g").attr("transform", `translate(${margin.left + innerWidth + 20},${margin.top})`);
     legend

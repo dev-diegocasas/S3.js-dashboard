@@ -9,6 +9,10 @@ export default function TradeStackedAreaChart({ tradeMatrix, countries }) {
       return;
     }
 
+    d3.select("body .tooltip").remove();
+
+    const tooltip = d3.select("body").append("div").attr("class", "tooltip");
+
     const width = 900;
     const height = 500;
     const margin = { top: 30, right: 20, bottom: 50, left: 70 };
@@ -73,8 +77,20 @@ export default function TradeStackedAreaChart({ tradeMatrix, countries }) {
       .attr("stroke", "#fff")
       .attr("stroke-width", 1)
       .attr("fill-opacity", 0.85)
-      .append("title")
-      .text((d) => `${d.key} → ${d[0].data.target}`);
+      .style("cursor", "pointer")
+      .on("mouseover", function(event, d) {
+        d3.select(this).transition().duration(200).attr("fill-opacity", 1);
+        tooltip.style("visibility", "visible")
+          .html(`<strong>${d.key} → ${d[0].data.target}</strong><br>Value: ${d3.sum(d, layer => layer[1] - layer[0]).toLocaleString()}`);
+      })
+      .on("mousemove", function(event) {
+        tooltip.style("top", (event.pageY - 10) + "px")
+          .style("left", (event.pageX + 10) + "px");
+      })
+      .on("mouseout", function() {
+        d3.select(this).transition().duration(200).attr("fill-opacity", 0.85);
+        tooltip.style("visibility", "hidden");
+      });
 
     const xAxis = d3.axisBottom(xScale);
     const yAxis = d3.axisLeft(yScale).ticks(5);

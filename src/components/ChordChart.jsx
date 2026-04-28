@@ -9,6 +9,10 @@ export default function ChordChart({ data }) {
       return;
     }
 
+    d3.select("body .tooltip").remove();
+
+    const tooltip = d3.select("body").append("div").attr("class", "tooltip");
+
     const width = 600;
     const height = 600;
     const innerRadius = Math.min(width, height) * 0.3;
@@ -58,10 +62,33 @@ export default function ChordChart({ data }) {
       .attr("fill-opacity", 0.67)
       .selectAll("path")
       .data(chords)
-      .join("path")
-      .attr("d", ribbon)
-      .attr("fill", (d) => color(d.source.index))
-      .attr("stroke", (d) => d3.rgb(color(d.source.index)).darker());
+      .join(
+        enter => enter.append("path")
+          .attr("d", ribbon)
+          .attr("fill", (d) => color(d.source.index))
+          .attr("stroke", (d) => d3.rgb(color(d.source.index)).darker())
+          .attr("fill-opacity", 0)
+          .style("cursor", "pointer")
+          .call(enter => enter.transition().duration(500).attr("fill-opacity", 0.67)),
+        update => update
+          .call(update => update.transition().duration(500)
+            .attr("d", ribbon)
+          ),
+        exit => exit.call(exit => exit.transition().duration(500).attr("fill-opacity", 0).remove())
+      )
+      .on("mouseover", function(event, d) {
+        d3.select(this).transition().duration(200).attr("fill-opacity", 1);
+        tooltip.style("visibility", "visible")
+          .html(`<strong>${uniqueNodes[d.source.index]} → ${uniqueNodes[d.target.index]}</strong><br>Value: ${d.source.value}`);
+      })
+      .on("mousemove", function(event) {
+        tooltip.style("top", (event.pageY - 10) + "px")
+          .style("left", (event.pageX + 10) + "px");
+      })
+      .on("mouseout", function() {
+        d3.select(this).transition().duration(200).attr("fill-opacity", 0.67);
+        tooltip.style("visibility", "hidden");
+      });
 
     g.append("g")
       .attr("font-size", 10)

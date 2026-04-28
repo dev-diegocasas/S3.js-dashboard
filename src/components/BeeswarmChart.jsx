@@ -9,6 +9,10 @@ export default function BeeswarmChart({ data }) {
       return;
     }
 
+    d3.select("body .tooltip").remove();
+
+    const tooltip = d3.select("body").append("div").attr("class", "tooltip");
+
     const width = 900;
     const height = 400;
     const margin = { top: 20, right: 20, bottom: 60, left: 60 };
@@ -78,14 +82,37 @@ export default function BeeswarmChart({ data }) {
 
     g.selectAll("circle")
       .data(nodes)
-      .join("circle")
-      .attr("cx", (d) => Math.max(6, Math.min(innerWidth - 6, d.x)))
-      .attr("cy", (d) => Math.max(6, Math.min(innerHeight - 6, d.y)))
-      .attr("r", 6)
-      .attr("fill", (d) => color(d.region))
-      .attr("opacity", 0.7)
-      .attr("stroke", "#fff")
-      .attr("stroke-width", 1.5);
+      .join(
+        enter => enter.append("circle")
+          .attr("cx", (d) => Math.max(6, Math.min(innerWidth - 6, d.x)))
+          .attr("cy", (d) => Math.max(6, Math.min(innerHeight - 6, d.y)))
+          .attr("r", 0)
+          .attr("fill", (d) => color(d.region))
+          .attr("opacity", 0.7)
+          .attr("stroke", "#fff")
+          .attr("stroke-width", 1.5)
+          .style("cursor", "pointer")
+          .call(enter => enter.transition().duration(500).attr("r", 6)),
+        update => update
+          .call(update => update.transition().duration(500)
+            .attr("cx", (d) => Math.max(6, Math.min(innerWidth - 6, d.x)))
+            .attr("cy", (d) => Math.max(6, Math.min(innerHeight - 6, d.y)))
+          ),
+        exit => exit.call(exit => exit.transition().duration(500).attr("r", 0).remove())
+      )
+      .on("mouseover", function(event, d) {
+        d3.select(this).transition().duration(200).attr("r", 10).attr("opacity", 1);
+        tooltip.style("visibility", "visible")
+          .html(`<strong>${d.name}</strong><br>Region: ${d.region}<br>GDP: $${d.gdp}B`);
+      })
+      .on("mousemove", function(event) {
+        tooltip.style("top", (event.pageY - 10) + "px")
+          .style("left", (event.pageX + 10) + "px");
+      })
+      .on("mouseout", function() {
+        d3.select(this).transition().duration(200).attr("r", 6).attr("opacity", 0.7);
+        tooltip.style("visibility", "hidden");
+      });
 
     g.selectAll("text.label")
       .data(nodes)
